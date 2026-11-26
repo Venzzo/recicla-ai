@@ -120,7 +120,7 @@ class VisionService {
 
   static const String modelAssetPath = 'assets/models/best.onnx';
   static const int numClasses = 6;
-  static const double defaultConfThreshold = 0.15;
+  static const double defaultConfThreshold = 0.30;
   static const double defaultIouThreshold = 0.45;
   static const List<String> classNames = [
     'biodegradable',
@@ -151,7 +151,7 @@ class VisionService {
   double? get lastInferenceLatencyMs => _lastInferenceLatencyMs;
 
   double get recommendedConfThreshold =>
-      _modelFormat == YoloOutputFormat.yolov8 ? 0.25 : defaultConfThreshold;
+      _modelFormat == YoloOutputFormat.yolov8 ? 0.45 : defaultConfThreshold;
 
   String get modelArchitectureLabel {
     final arch =
@@ -582,19 +582,31 @@ class VisionService {
       (a, b) => (b['confidence'] as double).compareTo(a['confidence'] as double),
     );
 
-    // Non-Maximum Suppression (NMS) por classe
+    // Non-Maximum Suppression (NMS) com supressão de duplicidades e fundos
     final List<Map<String, dynamic>> selected = [];
     for (final candidate in candidates) {
-      bool keep = true;
       final rectA = candidate['rect'] as Rect;
 
+      // Filtro de fundo/área excessiva: resíduos recicláveis não ocupam > 70% da tela inteira
+      final area = rectA.width * rectA.height;
+      if (area > 0.70) continue;
+
+      bool keep = true;
       for (final prev in selected) {
+        final rectB = prev['rect'] as Rect;
+        final iou = calculateIoU(rectA, rectB);
+
+        // Se for da mesma classe e sobrepuser acima do limiar -> elimina duplicata
         if (candidate['classId'] == prev['classId']) {
-          final rectB = prev['rect'] as Rect;
-          if (calculateIoU(rectA, rectB) > iouThreshold) {
+          if (iou > iouThreshold) {
             keep = false;
             break;
           }
+        } else if (iou > 0.55) {
+          // Se classes diferentes marcarem exatamente a mesma caixa (IoU > 0.55),
+          // mantém apenas a predição vencedora (maior confiança)
+          keep = false;
+          break;
         }
       }
 
