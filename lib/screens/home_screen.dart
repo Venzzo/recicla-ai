@@ -18,12 +18,31 @@ class _HomeScreenState extends State<HomeScreen> {
   final VisionService _visionService = VisionService();
   final CatalogService _catalogService = CatalogService();
   bool _isProcessing = false;
+  bool _isModelReady = false;
+  String? _modelInitError;
 
   @override
   void initState() {
     super.initState();
-    _catalogService.initialize();
-    _visionService.initialize();
+    _initServices();
+  }
+
+  Future<void> _initServices() async {
+    try {
+      await _catalogService.initialize();
+      await _visionService.initialize();
+      if (!mounted) return;
+      setState(() {
+        _isModelReady = true;
+        _modelInitError = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isModelReady = false;
+        _modelInitError = e.toString();
+      });
+    }
   }
 
   Future<void> _processImageSource(ImageSource source) async {
@@ -41,14 +60,20 @@ class _HomeScreenState extends State<HomeScreen> {
         _isProcessing = true;
       });
 
+      await _visionService.initialize();
       final bytes = await file.readAsBytes();
       final preprocessed = await _visionService.preprocessImage(bytes);
-      final detections = await _visionService.detect(bytes, preprocessed: preprocessed);
+      final detections = await _visionService.detect(
+        bytes,
+        preprocessed: preprocessed,
+      );
+      final latencyMs = _visionService.lastInferenceLatencyMs;
 
       if (!mounted) return;
 
       setState(() {
         _isProcessing = false;
+        _isModelReady = true;
       });
 
       Navigator.push(
@@ -58,6 +83,7 @@ class _HomeScreenState extends State<HomeScreen> {
             imageBytes: bytes,
             preprocessed: preprocessed,
             detections: detections,
+            inferenceLatencyMs: latencyMs,
           ),
         ),
       );
@@ -134,7 +160,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Processando no modelo YOLOv5n (ONNX Runtime)',
+                    'Processando em ${_visionService.modelArchitectureLabel}',
                     style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
                   ),
                 ],
@@ -200,6 +226,49 @@ class _HomeScreenState extends State<HomeScreen> {
                           const Text(
                             'Fotografe uma embalagem ou objeto para identificar os componentes (papel, plástico, vidro, metal, orgânico) e receber as orientações de descarte segundo a Resolução CONAMA 275/2001.',
                             style: TextStyle(fontSize: 13.5, color: Colors.black87),
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Icon(
+                                _modelInitError != null
+                                    ? Icons.error_outline
+                                    : (_isModelReady
+                                        ? Icons.check_circle
+                                        : Icons.hourglass_top),
+                                size: 16,
+                                color: _modelInitError != null
+                                    ? Colors.red.shade700
+                                    : (_isModelReady
+                                        ? Colors.teal.shade800
+                                        : Colors.orange.shade800),
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  _modelInitError != null
+                                      ? 'Erro ao carregar modelo ONNX (toque para tentar novamente)'
+                                      : (_isModelReady
+                                          ? 'Motor pronto: ${_visionService.modelArchitectureLabel}'
+                                          : 'Carregando modelo ONNX local...'),
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: _modelInitError != null
+                                        ? Colors.red.shade800
+                                        : Colors.teal.shade900,
+                                  ),
+                                ),
+                              ),
+                              if (_modelInitError != null)
+                                TextButton(
+                                  onPressed: _initServices,
+                                  style: TextButton.styleFrom(
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                  child: const Text('Recarregar'),
+                                ),
+                            ],
                           ),
                         ],
                       ),

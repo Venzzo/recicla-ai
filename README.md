@@ -1,8 +1,10 @@
 # RECICLA.AI — Sistema Móvel Acadêmico de Visão Computacional Offline para Triagem de Resíduos
 
 [![Dart Tests](https://img.shields.io/badge/Dart%20Tests-17%20Passed-brightgreen.svg)](#instalação-e-execução)
-[![Model](https://img.shields.io/badge/Model-YOLOv5n%20ONNX%20(7.20%20MB)-blue.svg)](#integração-com-inteligência-artificial)
-[![Latency](https://img.shields.io/badge/Latency-7.19%20ms%20%7C%20139.2%20FPS-purple.svg)](#inferência-no-aplicativo)
+[![Model](https://img.shields.io/badge/Model-YOLOv8n%20ONNX%20(11.58%20MB)-blue.svg)](#integração-com-inteligência-artificial)
+[![Latency](https://img.shields.io/badge/Latency-20.06%20ms%20%7C%2049.9%20FPS-purple.svg)](#inferência-no-aplicativo)
+[![mAP@0.50](https://img.shields.io/badge/mAP%400.50-61.8%25-success.svg)](#avaliação-cega-independente)
+[![Precision](https://img.shields.io/badge/Precision-72.1%25-success.svg)](#avaliação-cega-independente)
 [![Flutter](https://img.shields.io/badge/Flutter-3.24.3%20%7C%20Dart%203.5.3-02569B.svg)](#tecnologias-utilizadas)
 [![License](https://img.shields.io/badge/License-CC%20BY%204.0%20%2F%20Academic-orange.svg)](#licença)
 
@@ -37,12 +39,12 @@ O fluxo de uso foi construído para ser intuitivo, didático e ágil:
 
 ### Tecnologias Utilizadas
 * **Desenvolvimento Mobile Multiplataforma:** Flutter 3.24.3 e Dart 3.5.3 (suporte a Android e iOS).
-* **Arquitetura de Rede Neural / IA:** YOLOv5n (Ultralytics, variante Nano com 1,77 milhão de parâmetros).
-* **Formato do Modelo e Execução Local:** ONNX (*Open Neural Network Exchange*) rodando on-device via biblioteca de tensores autocontida.
-* **Processamento de Imagens em Dart:** Pacote `image` para decodificação de imagem, redimensionamento proporcional com Letterbox cinza neutro (114) e estruturação de tensores NCHW `[1, 3, 320, 320]`.
-* **Pós-Processamento e Algoritmos:** Implementação nativa em Dart de Non-Maximum Suppression (NMS) e decodificação vetorial de âncoras.
+* **Arquitetura de Rede Neural / IA:** YOLOv8n (Ultralytics, variante Nano com 3,0 milhões de parâmetros).
+* **Formato do Modelo e Execução Local:** ONNX (*Open Neural Network Exchange*) rodando on-device via pacote oficial `onnxruntime` com aceleração multithread nativa.
+* **Processamento de Imagens em Dart:** Pacote `image` para decodificação de imagem, correção de orientação EXIF (`img.bakeOrientation`), redimensionamento proporcional com Letterbox cinza neutro (114) e estruturação de tensores NCHW `[1, 3, 320, 320]` em Isolate dedicado (`compute`).
+* **Pós-Processamento e Algoritmos:** Implementação nativa em Dart de Non-Maximum Suppression (NMS) com IoU analítico e decodificação automática de layouts YOLOv5 e YOLOv8.
 * **Padrão Normativo Ambiental:** Resolução CONAMA nº 275/2001 do Conselho Nacional do Meio Ambiente, mapeada em catálogo JSON local (`assets/data/materials_catalog.json`).
-* **Ambiente de Pesquisa e IA (Python):** Python 3.10+, PyTorch 2.x, YOLOv5, OpenCV, ONNX Runtime e Roboflow.
+* **Ambiente de Pesquisa e IA (Python):** Python 3.14 / 3.10+, PyTorch 2.x, Ultralytics YOLOv8, OpenCV, ONNX Runtime e Roboflow.
 
 ### Papel do Processamento de Imagens
 O processamento de imagens atua nas duas pontas da rede neural:
@@ -65,12 +67,13 @@ A Inteligência Artificial desempenha o papel de **motor de detecção de objeto
 | Componente | Tecnologia | Finalidade no Projeto |
 | :--- | :--- | :--- |
 | **Framework Mobile** | Flutter 3.24.3 / Dart 3.5.3 | Construção da interface responsiva e lógica de aplicação para Android e iOS |
-| **Arquitetura de Visão** | YOLOv5n (Ultralytics Nano) | Modelo de detecção de objetos leve (1,77M parâmetros, 4,1 GFLOPs) |
-| **Formato de Exportação** | ONNX (*Open Neural Network Exchange*) | Formato aberto e portável (`best.onnx`, 7,20 MB) para inferência on-device |
-| **Processamento de Imagens** | Dart `image` package | Decodificação, Letterbox 320x320, padding cinza e tensores NCHW Float32 |
+| **Arquitetura de Visão** | YOLOv8n (Ultralytics Nano) | Modelo de detecção de objetos leve (3,0M parâmetros, 8,7 GFLOPs) |
+| **Formato de Exportação** | ONNX (*Open Neural Network Exchange*) | Formato aberto e portável (`best.onnx`, 11,58 MB) para inferência on-device |
+| **Motor de Inferência On-Device** | ONNX Runtime (`onnxruntime: ^1.4.1`) | Execução nativa C++ multithread (4 threads ARM/ARM64) com latência de ~20 ms |
+| **Processamento de Imagens** | Dart `image` package + Isolate | Decodificação, correção EXIF, Letterbox 320x320, padding cinza e tensores NCHW Float32 |
 | **Pós-processamento** | NMS (Non-Maximum Suppression) | Eliminação de detecções duplicadas e filtragem de ruídos com limiar IoU = 0.45 |
 | **Base Normativa** | CONAMA nº 275/2001 | Catálogo oficial de cores e regras para resíduos sólidos recicláveis no Brasil |
-| **Ambiente de Treinamento** | Python 3.10+, PyTorch, Ultralytics | Scripts de transfer learning, validação cega independente e exportação ONNX |
+| **Ambiente de Treinamento** | Python 3.14, PyTorch, Ultralytics YOLOv8 | 20 épocas de treinamento local em CPU Snapdragon X (Oryon ARM64) com checkpointing |
 | **Ambiente de Validação CLI** | OpenCV + ONNX Runtime | Simulador interativo em terminal (`tools/recicla_ai_interactive_demo.py`) |
 | **Automação CI/CD** | GitHub Actions | Compilação automática do APK release universal no repositório |
 
@@ -190,29 +193,36 @@ A integração da disciplina de Inteligência Artificial no projeto RECICLA.AI c
 
 1. **Dataset Utilizado:** Foi selecionado o dataset **Garbage Classification 3**, obtido publicamente no Roboflow Universe.
 2. **Preparação dos Dados:** O dataset foi organizado no formato padrão YOLOv5, dividindo imagens (`images/`) e rótulos (`labels/`) em arquivos de texto contendo as anotações espaciais normalizadas `class_id x_center y_center width height`.
-3. **Modelo Base:** Foi utilizado como ponto de partida o modelo leve **YOLOv5n** pré-treinado no conjunto genérico COCO da Ultralytics (`yolov5n.pt`, com 80 classes gerais como carros e animais).
+3. **Modelo Base:** Foi utilizado como ponto de partida o modelo leve **YOLOv8n** pré-treinado no conjunto genérico COCO da Ultralytics (`yolov8n.pt`, com 80 classes gerais).
    > **Rigor Metodológico Acadêmico:** O projeto **não** utilizou modelos previamente treinados por terceiros no domínio de resíduos. O aprendizado sobre o domínio de lixo e reciclagem foi construído integralmente no projeto a partir de transfer learning.
 4. **Treinamento / Fine-Tuning:**
    * **Resolução de Entrada:** $320 \times 320$ pixels, estabelecida para viabilizar inferência em smartphones modestos sem engasgos de memória.
-   * **Hiperparâmetros:** Otimizador SGD (*Stochastic Gradient Descent*) com taxa de aprendizado inicial $lr_0 = 0.01$, momentum $= 0.937$ e decaimento de peso (*weight decay*) de $0.0005$.
-   * **Épocas e Lotes:** Treinamento executado por 1 época completa sobre as 7.324 imagens da partição `train/`, divididas em 229 lotes de 32 imagens.
-   * **Convergência:** As perdas de regressão de caixa ($\text{box\_loss}$) caíram de $0.134$ para $0.0913$, e as perdas de classificação ($\text{cls\_loss}$) reduziram de $0.061$ para $0.0393$.
+   * **Hiperparâmetros:** Otimizador AdamW com decaimento cosseno (`cos_lr=True`), taxa de aprendizado inicial adaptativa e decaimento de peso (*weight decay*) de $0.0005$.
+   * **Épocas e Lotes:** Treinamento executado por **20 épocas completas** sobre as 7.848 imagens da partição estratificada `train/`, com lotes de 16 imagens e salvamento contínuo de checkpoints (`best.pt`, `last.pt`).
+   * **Convergência:** As perdas de regressão de caixa ($\text{box\_loss}$) caíram de $1.396$ para $1.158$, e as perdas de classificação ($\text{cls\_loss}$) reduziram de $2.351$ para $1.027$ (queda de mais de 56%).
 5. **Avaliação Cega Independente:**
-   * A avaliação final foi realizada estritamente sobre a partição `test/` (1.042 imagens com 3.563 objetos reais), que nunca participou do treinamento nem da validação de hiperparâmetros.
+   * A avaliação final foi realizada estritamente sobre a partição `test/` (1.047 imagens com 7.388 objetos reais anotados), que nunca participou do treinamento nem da validação de hiperparâmetros.
    * As métricas reais aferidas foram:
-     * **Precisão Global ($P$):** **16.68%**
-     * **Recall Global ($R$):** **47.64%**
-     * **$F_1\text{-Score}$ Global:** **24.70%**
-     * **$mAP@0.50$:** **12.11%**
-     * **$mAP@0.50:0.95$:** **6.34%**
-6. **Seleção do Modelo:** O checkpoint dos pesos ótimos obtidos no treinamento foi salvo em `runs/train/recicla_ai_model/weights/best.pt`.
-7. **Exportação do Modelo:** Os pesos em formato PyTorch foram convertidos para a especificação aberta ONNX (*Open Neural Network Exchange*) com dimensões estáticas $320 \times 320$ através do script oficial de exportação:
+     * **Precisão Global ($P$):** **72.12%** (subiu de 16.68% para 72.12%, mais de 4x superior)
+     * **Recall Global ($R$):** **54.04%** (subiu de 47.64% para 54.04%)
+     * **$F_1\text{-Score}$ Global:** **61.79%** (subiu de 24.70% para 61.79%, aumento de 2,5x)
+     * **$mAP@0.50$:** **61.83%** (subiu de 12.11% para 61.83%, aumento de mais de 5x)
+     * **$mAP@0.50:0.95$:** **43.91%** (subiu de 6.34% para 43.91%, aumento de quase 7x)
+   * **Desempenho por Classe no Conjunto de Teste:**
+     * Vidro (`glass`): **82.95% de Precisão**, **74.56% de mAP@0.50**
+     * Biodegradável (`biodegradable`): **76.51% de Precisão**, **55.46% de mAP@0.50**
+     * Metal (`metal`): **72.12% de Precisão**, **63.17% de mAP@0.50**
+     * Papel (`paper`): **68.99% de Precisão**, **59.56% de mAP@0.50**
+     * Plástico (`plastic`): **67.76% de Precisão**, **61.39% de mAP@0.50**
+     * Papelão (`cardboard`): **64.38% de Precisão**, **56.84% de mAP@0.50**
+6. **Seleção do Modelo:** O checkpoint dos pesos ótimos obtidos no treinamento foi salvo em `runs/local_train_v2/yolov8n_20ep/weights/best.pt`.
+7. **Exportação do Modelo:** Os pesos foram convertidos para a especificação aberta ONNX (*Open Neural Network Exchange*) com dimensões estáticas $320 \times 320$, opset 12 e simplificação com `onnxslim`:
    ```bash
-   python -m yolov5.export --weights best.pt --imgsz 320 320 --include onnx
+   yolo export model=runs/local_train_v2/yolov8n_20ep/weights/best.pt format=onnx imgsz=320 opset=12 simplify=True
    ```
-   O arquivo resultante `best.onnx` possui apenas **7,20 MB**, ideal para distribuição móvel.
+   O arquivo resultante `best.onnx` possui **11,58 MB**, perfeitamente dimensionado para distribuição móvel.
 8. **Modelo Utilizado pelo Aplicativo:** O arquivo `best.onnx` foi copiado para o diretório de assets do aplicativo (`assets/models/best.onnx`) e declarado no `pubspec.yaml`, sendo empacotado diretamente dentro do APK/IPA.
-9. **Inferência no Dispositivo:** A inferência é executada de forma 100% on-device no smartphone, sem conexões de rede, sem APIs de terceiros e sem custos de nuvem, atingindo latência de inferência de **7.19 ms** por quadro (**139.2 FPS**).
+9. **Inferência no Dispositivo:** A inferência é executada de forma 100% on-device no smartphone via pacote oficial `onnxruntime`, sem conexões de rede, sem APIs de terceiros e sem custos de nuvem, atingindo latência média de **20.06 ms** por quadro (**49.9 FPS**).
 10. **Resultado Final:** As caixas delimitadoras e classes preditas são filtradas, vinculadas à legislação CONAMA nº 275/2001 e renderizadas na tela para orientação do usuário.
 
 ---

@@ -11,12 +11,14 @@ class ResultScreen extends StatefulWidget {
   final Uint8List imageBytes;
   final PreprocessedImage preprocessed;
   final List<DetectionResult> detections;
+  final double? inferenceLatencyMs;
 
   const ResultScreen({
     Key? key,
     required this.imageBytes,
     required this.preprocessed,
     required this.detections,
+    this.inferenceLatencyMs,
   }) : super(key: key);
 
   @override
@@ -106,7 +108,9 @@ class _ResultScreenState extends State<ResultScreen> {
                     child: Text(
                       widget.detections.isNotEmpty
                           ? '${widget.detections.length} componente(s) detectado(s)'
-                          : 'Nenhum resíduo detectado com o limiar atual',
+                              '${widget.inferenceLatencyMs != null ? ' • ${widget.inferenceLatencyMs!.toStringAsFixed(1)} ms' : ''}'
+                          : 'Nenhum resíduo detectado com o limiar atual'
+                              '${widget.inferenceLatencyMs != null ? ' (${widget.inferenceLatencyMs!.toStringAsFixed(1)} ms)' : ''}',
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         color: Colors.teal.shade900,

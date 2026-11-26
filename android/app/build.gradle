@@ -42,14 +42,14 @@ android {
 
     defaultConfig {
         applicationId "com.reciclaai.app"
-        minSdkVersion flutter.minSdkVersion
+        minSdkVersion Math.max(flutter.minSdkVersion, 21)
         targetSdk 34
         versionCode flutterVersionCode.toInteger()
         versionName flutterVersionName
 
         ndk {
-            // Suporte para arquiteturas modernas de smartphone Android
-            abiFilters "armeabi-v7a", "arm64-v8a", "x86_64"
+            // Arquiteturas ARM de smartphones Android suportadas pelo ONNX Runtime
+            abiFilters "armeabi-v7a", "arm64-v8a"
         }
     }
 

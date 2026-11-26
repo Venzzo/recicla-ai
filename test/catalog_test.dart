@@ -59,13 +59,13 @@ void main() {
       expect(classes['plastic']['conama_color_name'], equals('Vermelho'));
     });
 
-    test('Modelo ONNX oficial está presente e possui tamanho esperado (~7.2 MB)', () {
+    test('Modelo ONNX oficial está presente e possui tamanho esperado (< 15 MB)', () {
       final onnxFile = File('assets/models/best.onnx');
       expect(onnxFile.existsSync(), isTrue, reason: 'best.onnx deve estar em assets/models/');
       final sizeBytes = onnxFile.lengthSync();
       final sizeMb = sizeBytes / (1024 * 1024);
-      expect(sizeMb, greaterThan(7.0));
-      expect(sizeMb, lessThan(8.0));
+      expect(sizeMb, greaterThan(5.0));
+      expect(sizeMb, lessThan(15.0));
     });
   });
 }

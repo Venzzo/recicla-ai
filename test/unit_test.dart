@@ -26,8 +26,8 @@ void main() {
 
   final onnxSizeMb = onnxFile.lengthSync() / (1024 * 1024);
   assertTest(
-    'Tamanho do modelo ONNX é adequado para mobile (~7.2 MB)',
-    onnxSizeMb >= 7.0 && onnxSizeMb <= 8.0,
+    'Tamanho do modelo ONNX é adequado para mobile (< 15 MB)',
+    onnxSizeMb >= 5.0 && onnxSizeMb <= 15.0,
     'Tamanho obtido: ${onnxSizeMb.toStringAsFixed(2)} MB',
   );
 
